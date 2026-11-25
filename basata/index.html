@@ -244,7 +244,7 @@ function keysFor(){
   var n = cairoNow();
   if(me && EMP[me.branch] && me.branch === "تسويق خارجي") return ["flex"];
   if(n.getDay() === 5) return ["friday"];
-  if(me && NIGHT_ONLY[me.employee]) return ["night"];
+  if(me && NIGHT_ONLY[me.employee]) return n.getDay() === 4 ? ["night","full"] : ["night","full2"]; // Owner (25 Nov): Mohannad also covers full shifts (9 am - 11 pm)
   if(n.getDay() === 4) return ["morning","night","full"];
   return ["morning","night","night2","full","full2"];
 }

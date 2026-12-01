@@ -298,7 +298,7 @@ var noPhotoOn = function(br, dt){ var u = NO_PHOTO_UNTIL[br]; if(PHOTOS_ALWAYS.i
 var BRANCHES = ["المقطم","حلوان","صفط اللبن","طنطا"];
 // Owner (12 Nov): the company is a choice in every branch list
 function branchOpts(own){ return '<option value="">Select — اختار الفرع</option>' + BRANCHES.filter(function(b){ return b!==own; }).map(function(b){ return '<option>'+b+'</option>'; }).join("") + '<option value="الشركة">الشركة</option>'; }
-var EMPLOYEES = {"المقطم":["ملك","عبد الرحيم"],"حلوان":["فاطمة","ليلى"],"صفط اللبن":["مروة","خالد"],"طنطا":["مهند","نهلة"]};
+var EMPLOYEES = {"المقطم":["ملك","عبد الملك"],"حلوان":["فاطمة","ليلى"],"صفط اللبن":["مروة","خالد"],"طنطا":["مهند","نهلة"]};
 $("branch").onchange = function(){ var list = EMPLOYEES[this.value]||[]; $("employeeSel").innerHTML = '<option value="">اختار اسمك</option>' + list.map(function(n){ return '<option>'+n+'</option>'; }).join(""); };
 
 function todayCairo(){

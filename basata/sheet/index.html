@@ -681,6 +681,17 @@ $("done").classList.remove("hidden"); setStatus("");
 }).catch(function(){ busy = false; $("submitBtn").disabled = false; armed = true; disarm(); msg(w,"مفيش اتصال بالسيرفر. الأرقام محفوظة، جرب ترفع تاني."); });
 };
 
+// Opened inside the Basata page (api.nrg-egypt.com/webhook/basata-pos): the page sends the login it already has, and the sheet opens the same way as typing it here.
+window.addEventListener("message", function(e){
+if(e.origin !== "https://api.nrg-egypt.com") return;
+var m = e.data || {}; if(m.t !== "basata-open" || ctx) return;
+if(!EMPLOYEES[m.branch]) return;
+$("branch").value = m.branch; $("branch").onchange();
+$("employeeSel").value = m.employee || ""; $("shift").value = m.shift || ""; $("date").value = m.date || ""; $("pin").value = m.pin || "";
+if($("openBtn").disabled) return;
+$("openBtn").click();
+});
+if(/[?&]embed=1/.test(location.search)){ var hb = document.querySelector("header"); if(hb) hb.style.display = "none"; }
 buildFoot(); buildCash(); addRows(20); recalc();
 })();
 </script>

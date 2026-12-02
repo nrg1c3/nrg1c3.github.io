@@ -141,6 +141,13 @@ h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0 0 4px}
   <div id="actMsg" class="msg" role="alert"></div>
   <div id="linkBox" class="save hidden"><b>خطوة مرة واحدة بس:</b> افتح اللينك الخاص بيك واحفظه على الشاشة الرئيسية (آيفون: زرار المشاركة ⬆️ — أندرويد: ⋮ — ثم «إضافة إلى الشاشة الرئيسية»). بعد كده سجّل من الاختصار ده بس.<a id="myLink" href="#">افتح اللينك الخاص بيك</a></div>
   <div class="today" id="todayBox"><h3>تسجيلاتك النهارده</h3><div id="recs"></div></div>
+  <div id="lrBox" class="today hidden"><h3>إذن تأخير</h3>
+    <p class="sub" style="margin:0 0 8px">لو اتأخرت لسبب، ابعت طلب للإدارة. لو وافقت، التأخير ده مش هيتحسب عليك.</p>
+    <div class="field"><label for="lrMin">اتأخرت كام دقيقة</label><input id="lrMin" type="number" inputmode="numeric" min="1" max="600" style="width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px"></div>
+    <div class="field"><label for="lrWhy">السبب</label><input id="lrWhy" maxlength="200" placeholder="مثلاً: المواصلات اتأخرت" style="width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px"></div>
+    <button class="primary" id="lrBtn" type="button">ابعت طلب الإذن للإدارة</button>
+    <div id="lrMsg" class="msg" role="alert"></div>
+  </div>
 </section>
 
 <section id="locked" class="card hidden">
@@ -300,8 +307,12 @@ function showStatus(r){
     if(x.early_min) flags.push("مشي بدري " + x.early_min + " دقيقة");
     return '<div class="rec"><span>' + x.shift + (x.hours ? ' <span class="sub">' + x.hours + ' ساعة</span>' : '') + '</span>' +
       '<span class="t">' + (x.in_at || "—") + '<span>حضور</span></span><span class="t">' + (x.out_at || "—") + '<span>انصراف</span></span>' +
-      (flags.length ? '<span class="flag">' + flags.join("، ") + '</span>' : '') + '</div>';
+      (flags.length ? '<span class="flag">' + flags.join("، ") + '</span>' : '') + (x.late_req_min ? '<span class="flag" style="background:#E8F1FF;color:#1D4ED8">طلب إذن ' + x.late_req_min + ' دقيقة — اتبعت للإدارة</span>' : '') + '</div>';
   }).join("");
+  // Owner 2 Dec: late-permission request — shown once the employee has clocked in today
+  var withIn = recs.filter(function(x){ return x.in_at; }), last = withIn[withIn.length - 1];
+  $("lrBox").classList.toggle("hidden", !last);
+  if(last && !$("lrMin").value) $("lrMin").value = last.late_req_min || last.late_min || "";
 }
 function done(action, text){
   $("done").className = "done" + (action === "out" ? " out" : "");
@@ -342,6 +353,18 @@ function refresh(){ if(me && !busy) api({action:"status", branch:me.branch, empl
 document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") refresh(); });
 window.addEventListener("pageshow", function(e){ if(e.persisted) refresh(); });
 $("punch").onclick = function(){ mark(openRec() ? "out" : "in"); };
+$("lrBtn").onclick = function(){
+  var mm = Math.round(+$("lrMin").value || 0), why = $("lrWhy").value.trim(), m = $("lrMsg");
+  if(!(mm > 0)){ msg(m,"اكتب اتأخرت كام دقيقة."); return; }
+  if(why.length < 3){ msg(m,"اكتب سبب التأخير."); return; }
+  $("lrBtn").disabled = true; msg(m,"");
+  api({action:"late_req", branch:me.branch, employee:me.employee, code:me.code, minutes:mm, reason:why}).then(function(r){
+    $("lrBtn").disabled = false;
+    if(!r.ok){ msg(m, r.error || "الطلب ما اتبعتش. جرّب تاني."); return; }
+    msg(m, r.message, "ok"); $("lrWhy").value = "";
+    if(r.records){ st.records = r.records; showStatus(st); }
+  }).catch(function(){ $("lrBtn").disabled = false; msg(m,"مفيش اتصال بالنت. جرّب تاني."); });
+};
 $("altBtn").onclick = function(){ mark("out"); };
 
 // ---- admin: activate this phone for an employee, or free an employee's phone
@@ -350,7 +373,7 @@ function showAdmin(){
   $("admEmp").innerHTML = '<option value="">اختار</option>' + Object.keys(EMP).map(function(b){ return EMP[b].map(function(n){ return '<option value="' + n + '" data-b="' + b + '">' + n + " — " + b + "</option>"; }).join(""); }).join("");
   $("actBtn").onclick = function(){
     var e = $("admEmp").value, c = $("admCode").value.trim(); $("actLink").classList.add("hidden");
-    if(!e || !c){ msg($("admMsg"),"اختار الموظف واكتب كود الإدارة."); return; }
+    if(!e || !c){ msg($("admMsg"),"اختار الموظف واكتب كود الإدارة (أو كودك الشخصي لو الإدارة سمحتلك تفعّل لوحدك)."); return; }
     $("actBtn").disabled = true;
     api({action:"activate", employee:e, admin:c}).then(function(r){
       $("actBtn").disabled = false;

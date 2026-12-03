@@ -373,7 +373,7 @@ function showAdmin(){
   $("admEmp").innerHTML = '<option value="">اختار</option>' + Object.keys(EMP).map(function(b){ return EMP[b].map(function(n){ return '<option value="' + n + '" data-b="' + b + '">' + n + " — " + b + "</option>"; }).join(""); }).join("");
   // Owner 3 Dec: Khaled and Abdelmalek activate their phone with no code at all — the code box is hidden when one of them is picked
   var SELF = ["خالد", "عبد الملك"];
-  $("admEmp").onchange = function(){ var self = SELF.indexOf($("admEmp").value) >= 0; $("admCodeBox").classList.toggle("hidden", self); $("admBtn").classList.toggle("hidden", self); msg($("admMsg"), self ? "مش محتاج كود — دوس «فعّل الموبايل ده» على طول." : "", "ok"); };
+  $("admEmp").onchange = function(){ var self = SELF.indexOf($("admEmp").value) >= 0; $("admCodeBox").classList.toggle("hidden", self); msg($("admMsg"), self ? "تفعيل الموبايل مش محتاج كود — دوس «فعّل الموبايل ده» على طول. (فك الربط بس هو اللي محتاج كود الإدارة.)" : "", "ok"); };
   $("actBtn").onclick = function(){
     var e = $("admEmp").value, c = $("admCode").value.trim(); $("actLink").classList.add("hidden");
     if(SELF.indexOf(e) >= 0) c = "-";
@@ -388,7 +388,7 @@ function showAdmin(){
     }).catch(function(){ $("actBtn").disabled = false; msg($("admMsg"),"مفيش اتصال بالنت. جرّب تاني."); });
   };
   $("admBtn").onclick = function(){
-    var e = $("admEmp").value, c = $("admCode").value.trim(); if(!e || !c){ msg($("admMsg"),"اختار الموظف واكتب كود الإدارة."); return; }
+    var e = $("admEmp").value, c = $("admCode").value.trim(); if(e && !c && SELF.indexOf(e) >= 0){ $("admCodeBox").classList.remove("hidden"); msg($("admMsg"),"فك الربط محتاج كود الإدارة — اكتبه ودوس تاني."); return; } if(!e || !c){ msg($("admMsg"),"اختار الموظف واكتب كود الإدارة."); return; }
     api({action:"reset", employee:e, admin:c}).then(function(r){ msg($("admMsg"), r.ok ? r.message : (r.error || "فك الربط ما نجحش."), r.ok ? "ok" : "err"); });
   };
 }

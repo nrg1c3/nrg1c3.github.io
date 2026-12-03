@@ -381,7 +381,7 @@ function showAdmin(){
     $("actBtn").disabled = true;
     api({action:"activate", employee:e, admin:c}).then(function(r){
       $("actBtn").disabled = false;
-      if(!r.ok){ msg($("admMsg"), r.error || "التفعيل ما نجحش."); return; }
+      if(!r.ok){ if(r.need_admin){ SELF = SELF.filter(function(n){ return n !== e; }); $("admCodeBox").classList.remove("hidden"); $("admCode").value = ""; } msg($("admMsg"), r.error || "التفعيل ما نجحش."); return; }
       msg($("admMsg"), r.message, "ok");
       $("actHref").href = location.origin + location.pathname; $("actLink").classList.remove("hidden");
       setTimeout(function(){ location.replace(location.origin + location.pathname); }, 2000);

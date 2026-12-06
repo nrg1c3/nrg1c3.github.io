@@ -148,6 +148,13 @@ h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0 0 4px}
     <button class="primary" id="lrBtn" type="button">ابعت طلب الإذن للإدارة</button>
     <div id="lrMsg" class="msg" role="alert"></div>
   </div>
+  <div id="erBox" class="today hidden"><h3>إذن انصراف بدري</h3>
+    <p class="sub" style="margin:0 0 8px">لو محتاج تمشي قبل معاد شفتك، ابعت طلب للإدارة بالسبب. لو وافقت، الانصراف بدري مش هيتحسب عليك.</p>
+    <div class="field"><label for="erMin">هتمشي بدري كام دقيقة</label><input id="erMin" type="number" inputmode="numeric" min="1" max="720" style="width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px"></div>
+    <div class="field"><label for="erWhy">السبب</label><input id="erWhy" maxlength="200" placeholder="مثلاً: ظرف عائلي" style="width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px"></div>
+    <button class="primary" id="erBtn" type="button">ابعت طلب الإذن للإدارة</button>
+    <div id="erMsg" class="msg" role="alert"></div>
+  </div>
 </section>
 
 <section id="locked" class="card hidden">
@@ -307,12 +314,15 @@ function showStatus(r){
     if(x.early_min) flags.push("مشي بدري " + x.early_min + " دقيقة");
     return '<div class="rec"><span>' + x.shift + (x.hours ? ' <span class="sub">' + x.hours + ' ساعة</span>' : '') + '</span>' +
       '<span class="t">' + (x.in_at || "—") + '<span>حضور</span></span><span class="t">' + (x.out_at || "—") + '<span>انصراف</span></span>' +
-      (flags.length ? '<span class="flag">' + flags.join("، ") + '</span>' : '') + (x.late_req_min ? '<span class="flag" style="background:#E8F1FF;color:#1D4ED8">طلب إذن ' + x.late_req_min + ' دقيقة — اتبعت للإدارة</span>' : '') + '</div>';
+      (flags.length ? '<span class="flag">' + flags.join("، ") + '</span>' : '') + (x.late_req_min ? '<span class="flag" style="background:#E8F1FF;color:#1D4ED8">طلب إذن تأخير ' + x.late_req_min + ' دقيقة — اتبعت للإدارة</span>' : '') + (x.early_req_min ? '<span class="flag" style="background:#E8F1FF;color:#1D4ED8">طلب إذن انصراف بدري ' + x.early_req_min + ' دقيقة — اتبعت للإدارة</span>' : '') + '</div>';
   }).join("");
   // Owner 2 Dec: late-permission request — shown once the employee has clocked in today
   var withIn = recs.filter(function(x){ return x.in_at; }), last = withIn[withIn.length - 1];
   $("lrBox").classList.toggle("hidden", !last);
   if(last && !$("lrMin").value) $("lrMin").value = last.late_req_min || last.late_min || "";
+  // Owner 6 Dec: early-leave permission request — shown once the employee has clocked in today
+  $("erBox").classList.toggle("hidden", !last);
+  if(last && !$("erMin").value && (last.early_req_min || last.early_min)) $("erMin").value = last.early_req_min || last.early_min;
 }
 function done(action, text){
   $("done").className = "done" + (action === "out" ? " out" : "");
@@ -364,6 +374,18 @@ $("lrBtn").onclick = function(){
     msg(m, r.message, "ok"); $("lrWhy").value = "";
     if(r.records){ st.records = r.records; showStatus(st); }
   }).catch(function(){ $("lrBtn").disabled = false; msg(m,"مفيش اتصال بالنت. جرّب تاني."); });
+};
+$("erBtn").onclick = function(){
+  var mm = Math.round(+$("erMin").value || 0), why = $("erWhy").value.trim(), m = $("erMsg");
+  if(!(mm > 0)){ msg(m,"اكتب هتمشي بدري كام دقيقة."); return; }
+  if(why.length < 3){ msg(m,"اكتب سبب الانصراف بدري."); return; }
+  $("erBtn").disabled = true; msg(m,"");
+  api({action:"early_req", branch:me.branch, employee:me.employee, code:me.code, minutes:mm, reason:why}).then(function(r){
+    $("erBtn").disabled = false;
+    if(!r.ok){ msg(m, r.error || "الطلب ما اتبعتش. جرّب تاني."); return; }
+    msg(m, r.message, "ok"); $("erWhy").value = "";
+    if(r.records){ st.records = r.records; showStatus(st); }
+  }).catch(function(){ $("erBtn").disabled = false; msg(m,"مفيش اتصال بالنت. جرّب تاني."); });
 };
 $("altBtn").onclick = function(){ mark("out"); };
 

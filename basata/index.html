@@ -394,7 +394,7 @@ function showAdmin(){
   $("who").classList.add("hidden"); $("locked").classList.add("hidden"); $("admin").classList.remove("hidden");
   $("admEmp").innerHTML = '<option value="">اختار</option>' + Object.keys(EMP).map(function(b){ return EMP[b].map(function(n){ return '<option value="' + n + '" data-b="' + b + '">' + n + " — " + b + "</option>"; }).join(""); }).join("");
   // Owner 3 Dec: Khaled and Abdelmalek activate their phone with no code at all — the code box is hidden when one of them is picked
-  var SELF = ["خالد", "عبد الملك", "رحاب"];
+  var SELF = ["خالد", "عبد الملك", "رحاب", "مؤمن"];
   $("admEmp").onchange = function(){ var self = SELF.indexOf($("admEmp").value) >= 0; $("admCodeBox").classList.toggle("hidden", self); msg($("admMsg"), self ? "تفعيل الموبايل مش محتاج كود — دوس «فعّل الموبايل ده» على طول. (فك الربط بس هو اللي محتاج كود الإدارة.)" : "", "ok"); };
   $("actBtn").onclick = function(){
     var e = $("admEmp").value, c = $("admCode").value.trim(); $("actLink").classList.add("hidden");

@@ -135,6 +135,12 @@ h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0 0 4px}
     <button class="linkbtn" id="switchBtn" type="button">خروج</button>
   </div>
   <div id="seg" class="seg" role="group" aria-label="الشفت"></div>
+  <!-- Owner 13 Dec: external marketing (Moamen) picks the day type before clocking in — marketing out in an area, or covering
+       a branch — and writes the area he works in on a marketing day. Hidden for everyone else and once he is clocked in. -->
+  <div id="dayBox" class="hidden">
+    <div id="daySeg" class="seg" role="group" aria-label="نوع اليوم"><button type="button" data-t="mkt">📣 تسويق<small>نازل منطقة</small></button><button type="button" data-t="cover">🏪 تغطية فرع<small>شغال في الفرع</small></button></div>
+    <div class="field" id="areaField"><label for="area">المنطقة اللي نازل فيها النهارده</label><input id="area" maxlength="60" autocomplete="off" placeholder="مثلاً: المعادي – شارع 9" style="width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px"></div>
+  </div>
   <div class="punchwrap"><div class="ring" id="ring"><button id="punch" type="button"><span class="big" id="punchBig">حضور</span><span class="small" id="punchSmall"></span></button></div></div>
   <p class="window" id="window"></p>
   <button class="linkbtn alt" id="altBtn" type="button"></button>
@@ -254,6 +260,18 @@ $("switchBtn").onclick = function(){ me = null; st = null; $("code").value = "";
 
 // ---- punch screen
 var NIGHT_ONLY = {"مهند": 1};
+// Owner 13 Dec: day type for external marketing — "mkt" (default) or "cover" (covering a branch).
+var dayType = "mkt";
+function isMkt(){ return !!(me && me.branch === "تسويق خارجي"); }
+function drawDay(){
+  var show = isMkt() && !openRec();
+  $("dayBox").classList.toggle("hidden", !show);
+  if(!show) return;
+  [].forEach.call($("daySeg").querySelectorAll("button"), function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-t") === dayType ? "true" : "false"); });
+  $("areaField").classList.toggle("hidden", dayType !== "mkt");
+  if(!$("area").value) $("area").value = sget("basata_area") || "";
+}
+[].forEach.call(document.querySelectorAll("#daySeg button"), function(b){ b.onclick = function(){ dayType = b.getAttribute("data-t"); drawDay(); }; });
 function keysFor(){
   var n = cairoNow();
   if(me && EMP[me.branch] && me.branch === "تسويق خارجي") return ["flex"];
@@ -305,13 +323,14 @@ function drawPunch(){
 function showStatus(r){
   st = r;
   $("hello").textContent = "أهلًا " + r.employee;
-  drawSeg(); drawPunch();
+  drawSeg(); drawPunch(); drawDay();
   var recs = r.records || [];
   $("todayBox").classList.toggle("hidden", !recs.length);
   $("recs").innerHTML = recs.map(function(x){
     var flags = [];
     if(x.late_min) flags.push("متأخر " + x.late_min + " دقيقة");
     if(x.early_min) flags.push("مشي بدري " + x.early_min + " دقيقة");
+    if(x.day) flags.push(x.day + (x.area ? " — " + x.area : ""));
     return '<div class="rec"><span>' + x.shift + (x.hours ? ' <span class="sub">' + x.hours + ' ساعة</span>' : '') + '</span>' +
       '<span class="t">' + (x.in_at || "—") + '<span>حضور</span></span><span class="t">' + (x.out_at || "—") + '<span>انصراف</span></span>' +
       (flags.length ? '<span class="flag">' + flags.join("، ") + '</span>' : '') + (x.late_req_min ? '<span class="flag" style="background:#E8F1FF;color:#1D4ED8">طلب إذن تأخير ' + x.late_req_min + ' دقيقة — اتبعت للإدارة</span>' : '') + (x.early_req_min ? '<span class="flag" style="background:#E8F1FF;color:#1D4ED8">طلب إذن انصراف بدري ' + x.early_req_min + ' دقيقة — اتبعت للإدارة</span>' : '') + '</div>';
@@ -334,6 +353,13 @@ $("doneBtn").onclick = function(){ $("done").className = "done hidden"; };
 function mark(action){
   if(busy) return;
   var m = $("actMsg"); msg(m,"");
+  var extra = {};
+  if(action === "in" && isMkt() && !openRec()){
+    var ar = String($("area").value || "").trim();
+    if(dayType === "mkt" && ar.length < 2){ msg(m,"اكتب المنطقة اللي نازل فيها النهارده الأول."); $("area").focus(); return; }
+    extra = {day_type: dayType, area: dayType === "mkt" ? ar : ""};
+    if(ar) sset("basata_area", ar);
+  }
   if(!navigator.geolocation){ msg(m,"الموبايل ده مش بيدعم تحديد الموقع. سجّل من موبايل تاني فيه GPS."); return; }
   busy = true; $("punch").disabled = true; $("punchSmall").textContent = "بنحدد موقعك…";
   // Owner (15 Nov): some phone browsers never answer the location request, so the button hung and the clock-in never
@@ -343,7 +369,7 @@ function mark(action){
   var dog = setTimeout(function(){ giveUp("الموقع ما اتحددش ومتسجلش حاجة. افتح الـ GPS واتأكد إن المتصفح مسموحله بالموقع، وجرّب تاني."); }, 30000);
   var send = function(pos){
     if(settled) return; settled = true; clearTimeout(dog);
-    api({action:action, branch:me.branch, employee:me.employee, code:me.code, shift:shift, lat:pos.coords.latitude, lng:pos.coords.longitude, acc:Math.round(pos.coords.accuracy||0)}).then(function(r){
+    api(Object.assign({action:action, branch:me.branch, employee:me.employee, code:me.code, shift:shift, lat:pos.coords.latitude, lng:pos.coords.longitude, acc:Math.round(pos.coords.accuracy||0)}, extra)).then(function(r){
       busy = false; $("punch").disabled = false;
       if(!r.ok){ msg(m, r.error || "التسجيل ما نجحش. جرّب تاني."); drawPunch(); if(r.late_in){ var a = $("altBtn"); a.classList.add("flash"); setTimeout(function(){ a.classList.remove("flash"); }, 6000); } return; }
       done(action, String(r.message||"").replace(/^[^؀-ۿ]+/,"").replace(/^تم تسجيل (حضورك|انصرافك) /,""));
